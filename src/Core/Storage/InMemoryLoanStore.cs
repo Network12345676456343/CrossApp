@@ -1,42 +1,42 @@
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
 using Core.Abstractions;
 using Core.Domain;
 
 namespace Core.Storage;
 
-public sealed class InMemoryLoanStore : ILoanStore
+public sealed class InMemoryBookStore : IBookStore
 {
-    private readonly ConcurrentDictionary<string, Loan> _loans = new();
+    private readonly ConcurrentDictionary<string, Book> _books = new(StringComparer.OrdinalIgnoreCase);
 
-    public void Add(Loan loan)
+    public IReadOnlyList<Book> List(string? author = null)
     {
-        _loans[loan.Id] = loan;
+        IEnumerable<Book> query = _books.Values;
+
+        if (!string.IsNullOrWhiteSpace(author))
+        {
+            var term = author.Trim();
+            query = query.Where(b => b.Author.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return query.OrderBy(b => b.Title, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    public void Update(Loan loan)
+    public Book? GetById(string id) =>
+        _books.TryGetValue(id, out var book) ? book : null;
+
+    public void Add(Book book)
     {
-        _loans[loan.Id] = loan;
+        ArgumentNullException.ThrowIfNull(book);
+        if (!_books.TryAdd(book.Id, book))
+            throw new DomainException($"Книга з Id '{book.Id}' вже існує.");
     }
 
-    public Loan? GetById(string id)
+    public void Update(Book book)
     {
-        _loans.TryGetValue(id, out var loan);
-        return loan;
+        ArgumentNullException.ThrowIfNull(book);
+        _books[book.Id] = book;
     }
 
-    public IReadOnlyList<Loan> List() => _loans.Values.ToList();
-
-    public bool Remove(string id)
-    {
-        return _loans.TryRemove(id, out _);
-    }
-
-    public IReadOnlyList<Loan> Find(Func<Loan, bool> predicate)
-    {
-        ArgumentNullException.ThrowIfNull(predicate);
-        return _loans.Values.Where(predicate).ToList();
-    }
+    public bool Remove(string id) =>
+        _books.TryRemove(id, out _);
 }

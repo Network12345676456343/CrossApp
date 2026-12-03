@@ -1,0 +1,56 @@
+@host = http://localhost:5080
+
+### 1. Перевірка стану (Health)
+GET {{host}}/health
+
+### 2. Створення книги (201 Created) -> скопіюй id з відповіді у @bookId
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "isbn": "978-966-03-8945-8",
+  "title": "Захар Беркут",
+  "author": "Іван Франко",
+  "year": 1883,
+  "copies": 5
+}
+
+### 3. Перевірка валідації (400 Bad Request + ValidationProblemDetails)
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+  "isbn": "",
+  "title": "",
+  "author": "",
+  "year": 1200,
+  "copies": -3
+}
+
+### 4. Отримання всіх книг та фільтрація за автором (200 OK)
+GET {{host}}/api/books
+###
+GET {{host}}/api/books?author=Франко
+
+### 5. Отримання, оновлення та видалення за ID (підстав реальний id замість 00000000)
+@bookId = 00000000
+
+GET {{host}}/api/books/{{bookId}}
+
+###
+PUT {{host}}/api/books/{{bookId}}
+Content-Type: application/json
+
+{
+  "isbn": "978-966-03-8945-8",
+  "title": "Захар Беркут (перевидання)",
+  "author": "Іван Франко",
+  "year": 2020,
+  "copies": 8
+}
+
+###
+DELETE {{host}}/api/books/{{bookId}}
+
+### 6. Повторний GET після DELETE (має повернути 404 Not Found)
+GET {{host}}/api/books/{{bookId}}
